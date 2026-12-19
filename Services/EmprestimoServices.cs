@@ -15,9 +15,21 @@ namespace Gerenciador_de_Emprestimos.Services
             DividirParcelas(emprestimo);
         }
 
+        // Juros compostos: Montante = Valor * (1 + taxa)^n
+        // A taxa informada vale por período, conforme o tipo de juros:
+        //   - DIARIO: taxa ao dia, n = quantidade de parcelas diárias
+        //   - MENSAL: taxa ao mês, n = quantidade de parcelas mensais
         private void CalcularJurosMonetario(EmprestimoDTO emprestimo)
         {
-            emprestimo.ValorJurosMonetario = emprestimo.ValorEmprestado * (emprestimo.ValorJurosPercentual / 100);
+            decimal taxa = emprestimo.ValorJurosPercentual / 100m;
+            int periodos = Math.Max(emprestimo.QuantidadeParcela, 1);
+
+            decimal fator = 1m;
+            for (int i = 0; i < periodos; i++)
+                fator *= (1m + taxa);
+
+            decimal montante = Math.Round(emprestimo.ValorEmprestado * fator, 2, MidpointRounding.AwayFromZero);
+            emprestimo.ValorJurosMonetario = montante - emprestimo.ValorEmprestado;
         }
 
         private void SomarJurosAoTotal(EmprestimoDTO emprestimo)
