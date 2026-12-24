@@ -5,16 +5,19 @@ namespace Emprestimos.Infrastructure.Database
     // Classe responsável pela conexão com o Banco de Dados.
     public class ConexaoBancoDeDados
     {
-        // String privada que representa o caminho para a servidor, usuário, senha, e o banco de dados.
-        private static string conexaoString = "server=localhost;port=3306;user id=emprestimo_user;password=tX#4pN9!cV7qL2yZ;database=emprestimosbd";
+        private static ConfiguracaoBanco? configuracao;
 
-        public static string StringConexao => conexaoString;
+        // Dados do conexao.json, lidos uma vez e mantidos em memória.
+        public static ConfiguracaoBanco Configuracao => configuracao ??= ConfiguracaoBanco.Carregar();
+
+        // Descarta os dados em memória para que o conexao.json seja lido novamente.
+        public static void RecarregarConfiguracao() => configuracao = null;
 
         // Método estatico publico para abrir a conexão com o Banco de Dados.
         public static MySqlConnection Conectar()
         {
             // Váriavel conexao recebe uma nova MySQL Connection
-            MySqlConnection conexao = new MySqlConnection(conexaoString);
+            MySqlConnection conexao = new MySqlConnection(Configuracao.MontarStringConexao());
 
             // Abre a conexão.
             conexao.Open();

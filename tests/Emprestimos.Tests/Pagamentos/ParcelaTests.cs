@@ -1,3 +1,4 @@
+using Emprestimos.Application.Exceptions;
 using Emprestimos.Application.Services;
 using Emprestimos.Domain.Calculos;
 using Emprestimos.Domain.Models;
@@ -77,6 +78,29 @@ namespace Emprestimos.Tests
             Assert.False(Pagar(1, 40.01m, out string mensagem));
             Assert.Equal("O valor informado não pode ser maior que o valor da parcela.", mensagem);
             Assert.Equal(60m, _banco.Parcelas[0].ValorPago);
+        }
+
+        [Theory]
+        [InlineData(30)]  // parcial
+        [InlineData(100)] // quitação
+        public void Nao_sobrescreve_pagamento_feito_em_outra_maquina(decimal valor)
+        {
+            _banco.AntesDeGravar = () => _banco.Parcelas[0].ValorPago = 50m;
+
+            Assert.False(Pagar(1, valor, out string mensagem));
+            Assert.StartsWith("Esta parcela foi alterada em outra máquina.", mensagem);
+            Assert.Equal(50m, _banco.Parcelas[0].ValorPago);
+        }
+
+        [Fact]
+        public void Nao_aplica_juros_duas_vezes_quando_outra_maquina_ja_aplicou()
+        {
+            var lidaAntes = new ParcelaDTO { Codigo = 1, ValorParcela = 100m, PercentualJuros = 10m, TipoJuros = "MENSAL", DataVencimento = new DateOnly(2026, 1, 31) };
+            _banco.Parcelas[0].ValorParcela = 110m;
+            _banco.Parcelas[0].DataUltimoCalculoJuros = new DateOnly(2026, 2, 28);
+
+            Assert.Throws<ErroOperacaoException>(() => _service.RecalcularJuros(lidaAntes));
+            Assert.Equal(110m, _banco.Parcelas[0].ValorParcela);
         }
 
         [Theory]

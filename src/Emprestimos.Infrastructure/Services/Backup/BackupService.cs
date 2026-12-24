@@ -1,7 +1,6 @@
 ﻿using Emprestimos.Application.Interfaces;
 using Emprestimos.Application.Exceptions;
 using Emprestimos.Infrastructure.Database;
-using MySqlX.XDevAPI;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -13,37 +12,50 @@ namespace Emprestimos.Infrastructure.Services
 {
     public class BackUpService : IBackupService
     {
+        private const string CaminhoPadrao = @"C:\Program Files\MySQL\MySQL Server 5.7\bin\mysqldump.exe";
+
         public bool RealizarBackup(string caminhoDestino)
         {
             try
             {
-                string strConexao = ConexaoBancoDeDados.StringConexao;
+                ConfiguracaoBanco configuracao = ConexaoBancoDeDados.Configuracao;
+                string caminhoDump = string.IsNullOrWhiteSpace(configuracao.CaminhoMysqldump) ? CaminhoPadrao : configuracao.CaminhoMysqldump;
 
-                var builder = new MySqlXConnectionStringBuilder(strConexao);
-
-                string usuario = builder.UserID;
-                string senha = builder.Password;
-                string banco = builder.Database;
-                string servidor = builder.Server;
-
-                string caminhoDump = @"C:\Program Files\MySQL\MySQL Server 5.7\bin\mysqldump.exe";
-
-                string argumentos = $"-h {servidor} -u {usuario} -p\"{senha}\" {banco} -r \"{caminhoDestino}\"";
+                if (!File.Exists(caminhoDump))
+                    throw new ErroOperacaoException("O programa de backup do MySQL não foi encontrado nesta máquina.\n\nFaça o backup no PC servidor, onde o MySQL está instalado.");
 
                 ProcessStartInfo psi = new ProcessStartInfo
                 {
                     FileName = caminhoDump,
-                    Arguments = argumentos,
                     CreateNoWindow = true,
                     UseShellExecute = false,
                     RedirectStandardError = true
                 };
 
+                psi.ArgumentList.Add($"--host={configuracao.Servidor}");
+                psi.ArgumentList.Add($"--port={configuracao.Porta}");
+                psi.ArgumentList.Add($"--user={configuracao.Usuario}");
+                psi.ArgumentList.Add("--no-tablespaces"); // dispensa permissão de administrador
+                psi.ArgumentList.Add($"--result-file={caminhoDestino}");
+                psi.ArgumentList.Add(ConfiguracaoBanco.NomeBanco);
+
+                // A senha vai por variável de ambiente para não aparecer na lista de processos
+                psi.Environment["MYSQL_PWD"] = configuracao.Senha;
+
                 using (Process processo = Process.Start(psi))
                 {
+                    string erros = processo.StandardError.ReadToEnd();
                     processo.WaitForExit();
+
+                    if (processo.ExitCode != 0)
+                        Serilog.Log.Error("O mysqldump terminou com erro: " + erros);
+
                     return processo.ExitCode == 0;
                 }
+            }
+            catch (ErroOperacaoException)
+            {
+                throw;
             }
             catch (Exception ex)
             {

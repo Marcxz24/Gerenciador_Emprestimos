@@ -34,7 +34,11 @@ namespace Emprestimos.Application.Services
             if (dto.ValorEstornado > valorPago)
                 throw new ErroOperacaoException($"Bloqueio: Valor de estorno ({dto.ValorEstornado:C2}) maior que o saldo pago ({valorPago:C2}).");
 
-            return _estornoDao.EstornarPagamento(dto);
+            // O DAO só grava se ainda houver saldo pago suficiente no momento do estorno
+            if (!_estornoDao.EstornarPagamento(dto))
+                throw new ErroOperacaoException("Não foi possível concluir o estorno. A parcela pode ter sido alterada em outra máquina: busque-a novamente.");
+
+            return true;
         }
     }
 }

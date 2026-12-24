@@ -86,27 +86,34 @@ namespace Emprestimos.Infrastructure.Repositories
             }
         }
 
-        // Atualiza parcial (pagamento não quitando a parcela)
-        public void UpdateValorPagoPartial(int codigoParcela, decimal valorPagoTotal)
+        // Atualiza parcial (pagamento não quitando a parcela).
+        // Só grava se a parcela não mudou desde a leitura. Retorna 0 se outra máquina a alterou.
+        public int UpdateValorPagoPartial(int codigoParcela, decimal valorPagoAnterior, decimal valorPagoTotal, decimal valorParcela)
         {
             string sql = @"UPDATE emprestimosbd.conta_receber 
                                SET 
                                     valor_pago = @valor_pago, 
                                     data_ultimo_pagamento = NOW(), 
                                     status_parcela = 'ABERTA'
-                               WHERE codigo = @codigo";
+                               WHERE codigo = @codigo
+                                    AND status_parcela <> 'PAGA'
+                                    AND IFNULL(valor_pago, 0) = @valor_pago_anterior
+                                    AND valor_parcela = @valor_parcela";
 
             using (var conexao = ConexaoBancoDeDados.Conectar())
             using (var comando = new MySqlCommand(sql, conexao))
             {
                 comando.Parameters.AddWithValue("@codigo", codigoParcela);
                 comando.Parameters.AddWithValue("@valor_pago", valorPagoTotal);
-                comando.ExecuteNonQuery();
+                comando.Parameters.AddWithValue("@valor_pago_anterior", valorPagoAnterior);
+                comando.Parameters.AddWithValue("@valor_parcela", valorParcela);
+                return comando.ExecuteNonQuery();
             }
         }
 
-        // Marca parcela como paga (quitada) e retorna número de linhas afetadas
-        public int MarkParcelaPaga(int codigoParcela, decimal valorPagoTotal)
+        // Marca parcela como paga (quitada) e retorna número de linhas afetadas.
+        // Só grava se a parcela não mudou desde a leitura. Retorna 0 se outra máquina a alterou.
+        public int MarkParcelaPaga(int codigoParcela, decimal valorPagoAnterior, decimal valorPagoTotal, decimal valorParcela)
         {
             string sql = @"UPDATE emprestimosbd.conta_receber 
                                SET 
@@ -114,13 +121,18 @@ namespace Emprestimos.Infrastructure.Repositories
                                     data_ultimo_pagamento = NOW(), 
                                     data_pagamento = NOW(), 
                                     status_parcela = 'PAGA'
-                               WHERE codigo = @codigo";
+                               WHERE codigo = @codigo
+                                    AND status_parcela <> 'PAGA'
+                                    AND IFNULL(valor_pago, 0) = @valor_pago_anterior
+                                    AND valor_parcela = @valor_parcela";
 
             using (var conexao = ConexaoBancoDeDados.Conectar())
             using (var comando = new MySqlCommand(sql, conexao))
             {
                 comando.Parameters.AddWithValue("@codigo", codigoParcela);
                 comando.Parameters.AddWithValue("@valor_pago", valorPagoTotal);
+                comando.Parameters.AddWithValue("@valor_pago_anterior", valorPagoAnterior);
+                comando.Parameters.AddWithValue("@valor_parcela", valorParcela);
                 return comando.ExecuteNonQuery();
             }
         }
@@ -155,22 +167,28 @@ namespace Emprestimos.Infrastructure.Repositories
             }
         }
 
-        // Atualiza valor da parcela ao recalcular juros (marca como ATRASADA)
-        public int UpdateParcelaValorJuros(int codigoParcela, decimal novoValor, DateTime dataUltimoCalculo)
+        // Atualiza valor da parcela ao recalcular juros (marca como ATRASADA).
+        // Só grava se a parcela não mudou desde a leitura. Retorna 0 se outra máquina a alterou.
+        public int UpdateParcelaValorJuros(ParcelaDTO parcela, decimal novoValor, DateTime dataUltimoCalculo)
         {
             string sql = @"UPDATE emprestimosbd.conta_receber 
                                SET 
                                     valor_parcela = @valor_parcela, 
                                     data_ultimo_calculo_juros = @data_ultimo_calculo_juros, 
                                     status_parcela = 'ATRASADA'
-                               WHERE codigo = @codigo";
+                               WHERE codigo = @codigo
+                                    AND status_parcela <> 'PAGA'
+                                    AND valor_parcela = @valor_anterior
+                                    AND data_ultimo_calculo_juros <=> @data_anterior";
 
             using (var conexao = ConexaoBancoDeDados.Conectar())
             using (var comando = new MySqlCommand(sql, conexao))
             {
                 comando.Parameters.AddWithValue("@valor_parcela", novoValor);
                 comando.Parameters.AddWithValue("@data_ultimo_calculo_juros", dataUltimoCalculo);
-                comando.Parameters.AddWithValue("@codigo", codigoParcela);
+                comando.Parameters.AddWithValue("@codigo", parcela.Codigo);
+                comando.Parameters.AddWithValue("@valor_anterior", parcela.ValorParcela);
+                comando.Parameters.AddWithValue("@data_anterior", parcela.DataUltimoCalculoJuros?.ToDateTime(TimeOnly.MinValue));
                 return comando.ExecuteNonQuery();
             }
         }

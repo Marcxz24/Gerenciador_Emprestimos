@@ -7,11 +7,11 @@ namespace Emprestimos.Application.Interfaces
     {
         ParcelaDTO GetParcela(int codigoParcela);
         decimal GetValorPago(int codigoParcela);
-        void UpdateValorPagoPartial(int codigoParcela, decimal valorPagoTotal);
-        int MarkParcelaPaga(int codigoParcela, decimal valorPagoTotal);
+        int UpdateValorPagoPartial(int codigoParcela, decimal valorPagoAnterior, decimal valorPagoTotal, decimal valorParcela);
+        int MarkParcelaPaga(int codigoParcela, decimal valorPagoAnterior, decimal valorPagoTotal, decimal valorParcela);
         int CountParcelasAbertas(int codigoEmprestimo);
         int CountParcelasAnterioresAbertas(int codigoEmprestimo, int numeroParcela);
-        int UpdateParcelaValorJuros(int codigoParcela, decimal novoValor, DateTime dataUltimoCalculo);
+        int UpdateParcelaValorJuros(ParcelaDTO parcela, decimal novoValor, DateTime dataUltimoCalculo);
         void AddObservacoes(int codigoParcela, string observacoes);
         bool IsParcelaPaga(int codigoParcela);
         DataTable ConsultaParcela(ParcelaDTO parcela);

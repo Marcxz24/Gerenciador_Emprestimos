@@ -119,6 +119,7 @@ namespace Gerenciador_de_Emprestimos
             catch (Exception ex)
             {
                 Serilog.Log.Error("Ocorreu um erro durante as validações do empréstimo.\n\nDetalhes: " + ex.Message);
+                Funcoes.MensagemErro("Não foi possível acessar o banco de dados. Verifique a conexão com o servidor.\n\nDetalhes: " + ex.Message);
                 return true; // Retorna true para indicar que houve um erro
             }
         }

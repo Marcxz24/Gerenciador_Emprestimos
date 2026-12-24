@@ -200,7 +200,7 @@ namespace Emprestimos.Infrastructure.Repositories
         // Verifica se o cliente já possui algum empréstimo com status 'ATIVO' no banco de dados
         public bool ValidarClienteEmprestimo(string codigoCliente)
         {
-            var conexao = ConexaoBancoDeDados.Conectar();
+            using var conexao = ConexaoBancoDeDados.Conectar();
 
             using (MySqlCommand SelectCliente = conexao.CreateCommand())
             {
@@ -216,7 +216,7 @@ namespace Emprestimos.Infrastructure.Repositories
         // Verifica se o cliente em questão está com a situação 'INATIVO' no cadastro
         public bool validarClienteInativo(string codigoClienteInativo)
         {
-            var conexao = ConexaoBancoDeDados.Conectar();
+            using var conexao = ConexaoBancoDeDados.Conectar();
 
             using (MySqlCommand SelectInativo = conexao.CreateCommand())
             {
@@ -237,6 +237,8 @@ namespace Emprestimos.Infrastructure.Repositories
             {
                 try
                 {
+                    BloquearClienteComEmprestimoAtivo(emprestimo.CodigoCliente, conexao, transacao);
+
                     string sqlInsertEmprestimo = @"INSERT INTO emprestimosbd.emprestimos (codigo_cliente, valor_emprestado, valor_emprestado_total, quantidade_parcela, valor_parcela, valor_juros, percentual_juros, tipo_juros, data_emprestimo, data_pagar, observacoes, status_emprestimo)  VALUES(@codigo_cliente, @valor_emprestado, @valor_emprestado_total, @quantidade_parcela, @valor_parcela, @valor_juros, @percentual_juros, @tipo_juros, @data_emprestimo, @data_pagar, @observacoes, @status_emprestimo); SELECT LAST_INSERT_ID();";
 
                     using (var comando = new MySqlCommand(sqlInsertEmprestimo, conexao, transacao))
@@ -273,6 +275,25 @@ namespace Emprestimos.Infrastructure.Repositories
 
                     throw new ErroOperacaoException("Houve um erro ao gerar empréstimo:\n" + ex.Message, ex);
                 }
+            }
+        }
+
+        // Trava o cadastro do cliente até o fim da transação e confere de novo se ele já tem empréstimo ativo.
+        // Sem isso, duas máquinas poderiam gerar um empréstimo para o mesmo cliente ao mesmo tempo.
+        private void BloquearClienteComEmprestimoAtivo(int codigoCliente, MySqlConnection conexao, MySqlTransaction transacao)
+        {
+            using (var trava = new MySqlCommand("SELECT codigo FROM emprestimosbd.cliente WHERE codigo = @codigo_cliente FOR UPDATE", conexao, transacao))
+            {
+                trava.Parameters.AddWithValue("@codigo_cliente", codigoCliente);
+                trava.ExecuteScalar();
+            }
+
+            using (var consulta = new MySqlCommand("SELECT COUNT(*) FROM emprestimosbd.emprestimos WHERE codigo_cliente = @codigo_cliente AND status_emprestimo = 'ATIVO'", conexao, transacao))
+            {
+                consulta.Parameters.AddWithValue("@codigo_cliente", codigoCliente);
+
+                if (Convert.ToInt32(consulta.ExecuteScalar()) > 0)
+                    throw new Exception("Este Cliente Já está com um Emprestimo 'ATIVO'");
             }
         }
 

@@ -1,5 +1,6 @@
 using Emprestimos.Application.Interfaces;
 using Emprestimos.Application.Services;
+using Emprestimos.Infrastructure.Database;
 using Emprestimos.Infrastructure.Repositories;
 using Emprestimos.Infrastructure.Services;
 using Gerenciador_de_Emprestimos.Utils;
@@ -26,6 +27,10 @@ namespace Gerenciador_de_Emprestimos
                 // see https://aka.ms/applicationconfiguration.
                 ApplicationConfiguration.Initialize();
                 Servicos.Configurar(RegistrarServicos());
+
+                if (!BancoDisponivel())
+                    return;
+
                 Application.Run(new frmTelaIncial());
             }
             catch (Exception ex)
@@ -37,6 +42,22 @@ namespace Gerenciador_de_Emprestimos
             {
                 Log.CloseAndFlush();
             }
+        }
+
+        // Testa o acesso ao banco antes de abrir o sistema. O usuário pode corrigir e tentar de novo.
+        private static bool BancoDisponivel()
+        {
+            var teste = Servicos.Obter<ITesteConexaoService>();
+
+            while (!teste.Testar(out string mensagem))
+            {
+                var resposta = MessageBox.Show(mensagem, "Banco de dados indisponível", MessageBoxButtons.RetryCancel, MessageBoxIcon.Error);
+
+                if (resposta != DialogResult.Retry)
+                    return false;
+            }
+
+            return true;
         }
 
         // Liga as interfaces às implementações. Transient: cada tela recebe sua própria instância.
@@ -66,6 +87,7 @@ namespace Gerenciador_de_Emprestimos
             servicos.AddTransient<ICnpjService, CnpjServices>();
             servicos.AddTransient<IGeradorRelatorio, GeradorRelatorio>();
             servicos.AddTransient<ISuporteService, SupportService>();
+            servicos.AddTransient<ITesteConexaoService, TesteConexaoService>();
             servicos.AddTransient<IWhatsAppService, WhatsAppService>();
 
             // Casos de uso

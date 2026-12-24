@@ -326,6 +326,7 @@ namespace Gerenciador_de_Emprestimos
             catch (Exception ex)
             {
                 Serilog.Log.Error("Ocorreu um erro inesperado ao tentar salvar o pagamento da parcela.\n\nDetalhes: " + ex.Message);
+                Funcoes.MensagemErro("Não foi possível confirmar o pagamento. Busque a parcela novamente e confira o valor pago antes de repetir.\n\nDetalhes: " + ex.Message);
                 return;
             }
         }
