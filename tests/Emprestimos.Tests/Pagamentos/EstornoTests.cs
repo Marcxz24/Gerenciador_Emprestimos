@@ -47,6 +47,14 @@ namespace Emprestimos.Tests
         [Fact]
         public void Recusa_parcela_inexistente() => Recusa(Estorno(99, 10m), "Bloqueio: Parcela não encontrada");
 
+        [Fact]
+        public void Recusa_quando_outra_maquina_ja_estornou()
+        {
+            _banco.AntesDeGravar = () => _banco.Parcelas[0].ValorPago = 0m;
+
+            Recusa(Estorno(1, 100m), "Não foi possível concluir o estorno.");
+        }
+
         private void Recusa(EstornoPagamentoDTO dto, string inicioDaMensagem)
         {
             var erro = Assert.Throws<ErroOperacaoException>(() => _service.EstornarPagamento(dto));

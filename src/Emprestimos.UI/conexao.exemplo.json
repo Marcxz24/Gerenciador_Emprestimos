@@ -1,0 +1,7 @@
+{
+  "servidor": "localhost",
+  "porta": 3306,
+  "usuario": "SEU_USUARIO",
+  "senha": "SUA_SENHA",
+  "caminhoMysqldump": "C:\\Program Files\\MySQL\\MySQL Server 5.7\\bin\\mysqldump.exe"
+}

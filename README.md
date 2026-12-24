@@ -194,7 +194,7 @@ Import from Self-Contained File
 5. Escolha o arquivo:
 
 ```
-database/emprestimosbd.sql
+Database/db_emprestimos_v2.sql
 ```
 
 6. Clique em **Start Import**
@@ -205,27 +205,48 @@ O banco será criado automaticamente.
 
 # ⚙️ Configurar Conexão com o Banco
 
-Após restaurar o banco, configure a conexão no projeto.
+O endereço e a senha do banco ficam em um arquivo `conexao.json`, que não vai para o Git.
 
-Abra o arquivo:
+1. Na pasta `src/Emprestimos.UI`, copie o `conexao.exemplo.json` com o nome `conexao.json`.
+2. Preencha com os dados do seu MySQL:
 
-```
-src/Emprestimos.Infrastructure/Database/Conexao.cs
-```
-
-Altere as credenciais de acesso ao MySQL.
-
-Exemplo:
-
-```csharp
-Server=localhost;
-Port=3306;
-Database=emprestimosbd;
-Uid=SEU_USUARIO;
-Pwd=SUA_SENHA;
+```json
+{
+  "servidor": "localhost",
+  "porta": 3306,
+  "usuario": "SEU_USUARIO",
+  "senha": "SUA_SENHA"
+}
 ```
 
-Substitua pelos dados do seu MySQL.
+Se a senha tiver `\` ou `"`, escreva `\\` ou `\"`.
+
+---
+
+# 🖧 Usar em Várias Máquinas
+
+O MySQL fica em um PC da rede (o servidor) e os outros abrem o sistema usando esse mesmo banco.
+
+### No PC servidor
+
+1. Defina um IP fixo (exemplo: `192.168.0.10`) e desative a suspensão automática.
+2. No `my.ini`, na seção `[mysqld]`, use `bind-address=0.0.0.0` e reinicie o serviço do MySQL.
+3. Execute o `Database/criar_usuario_rede.sql`, ajustando a faixa de IP e a senha.
+4. No Firewall do Windows, libere a porta TCP `3306` somente para a rede local. Não abra essa porta no roteador.
+
+### Gerar o sistema para instalar
+
+```bash
+dotnet publish src/Emprestimos.UI -c Release -r win-x64 --self-contained true -o publicacao
+```
+
+### Em cada PC
+
+1. Copie a pasta `publicacao` para um local onde o usuário possa gravar, como `C:\GerenciadorEmprestimos`.
+2. Dentro dela, copie o `conexao.exemplo.json` com o nome `conexao.json` e coloque o IP do servidor.
+3. Execute o `Gerenciador de Emprestimos.exe`.
+
+O backup deve ser feito no PC servidor, onde o MySQL está instalado.
 
 ---
 

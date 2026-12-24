@@ -11,3 +11,9 @@ obj/
 
 # Cache
 *.cache
+
+# Dados de acesso ao banco (contém senha)
+conexao.json
+
+# Sistema publicado para instalar nas máquinas
+publicacao/

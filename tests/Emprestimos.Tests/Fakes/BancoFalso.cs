@@ -22,14 +22,27 @@ namespace Emprestimos.Tests.Fakes
         public decimal GetValorPago(int codigoParcela) => Buscar(codigoParcela).ValorPago;
         public bool IsParcelaPaga(int codigoParcela) => Buscar(codigoParcela).StatusParcela == "PAGA";
 
-        public void UpdateValorPagoPartial(int codigoParcela, decimal valorPagoTotal)
+        // Simula outra máquina alterando a parcela entre a leitura e a gravação
+        public Action? AntesDeGravar { get; set; }
+
+        private bool NaoMudou(int codigo, decimal valorPagoAnterior, decimal valorParcela)
         {
-            Buscar(codigoParcela).ValorPago = valorPagoTotal;
-            Buscar(codigoParcela).StatusParcela = "ABERTA";
+            AntesDeGravar?.Invoke();
+            var parcela = Buscar(codigo);
+            return parcela.StatusParcela != "PAGA" && parcela.ValorPago == valorPagoAnterior && parcela.ValorParcela == valorParcela;
         }
 
-        public int MarkParcelaPaga(int codigoParcela, decimal valorPagoTotal)
+        public int UpdateValorPagoPartial(int codigoParcela, decimal valorPagoAnterior, decimal valorPagoTotal, decimal valorParcela)
         {
+            if (!NaoMudou(codigoParcela, valorPagoAnterior, valorParcela)) return 0;
+            Buscar(codigoParcela).ValorPago = valorPagoTotal;
+            Buscar(codigoParcela).StatusParcela = "ABERTA";
+            return 1;
+        }
+
+        public int MarkParcelaPaga(int codigoParcela, decimal valorPagoAnterior, decimal valorPagoTotal, decimal valorParcela)
+        {
+            if (!NaoMudou(codigoParcela, valorPagoAnterior, valorParcela)) return 0;
             Buscar(codigoParcela).ValorPago = valorPagoTotal;
             Buscar(codigoParcela).StatusParcela = "PAGA";
             return 1;
@@ -41,9 +54,10 @@ namespace Emprestimos.Tests.Fakes
         public int CountParcelasAnterioresAbertas(int codigoEmprestimo, int numeroParcela) =>
             Parcelas.Count(p => p.CodigoEmprestimo == codigoEmprestimo && p.NumeroParcela < numeroParcela && p.StatusParcela == "ABERTA");
 
-        public int UpdateParcelaValorJuros(int codigoParcela, decimal novoValor, DateTime dataUltimoCalculo)
+        public int UpdateParcelaValorJuros(ParcelaDTO lida, decimal novoValor, DateTime dataUltimoCalculo)
         {
-            var parcela = Buscar(codigoParcela);
+            var parcela = Buscar(lida.Codigo);
+            if (parcela.ValorParcela != lida.ValorParcela || parcela.DataUltimoCalculoJuros != lida.DataUltimoCalculoJuros) return 0;
             parcela.ValorParcela = novoValor;
             parcela.DataUltimoCalculoJuros = DateOnly.FromDateTime(dataUltimoCalculo);
             parcela.StatusParcela = "ATRASADA";
@@ -67,6 +81,8 @@ namespace Emprestimos.Tests.Fakes
 
         public bool EstornarPagamento(EstornoPagamentoDTO dto)
         {
+            AntesDeGravar?.Invoke();
+            if (Buscar(dto.CodigoParcela).ValorPago < dto.ValorEstornado) return false;
             Buscar(dto.CodigoParcela).ValorPago -= dto.ValorEstornado;
             Estornos.Add(dto);
             return true;

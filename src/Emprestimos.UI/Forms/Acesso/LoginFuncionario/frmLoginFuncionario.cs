@@ -62,6 +62,7 @@ namespace Gerenciador_de_Emprestimos
             catch (Exception ex)
             {
                 Serilog.Log.Error("Ocorreu um erro inesperado durante a Validação dos Campos de Login.\n\nDetalhes: " + ex.Message);
+                Funcoes.MensagemErro("Não foi possível acessar o banco de dados. Verifique a conexão com o servidor.\n\nDetalhes: " + ex.Message);
                 return true; // Retorna true indicando que houve erro na validação
             }
         }
@@ -221,6 +222,7 @@ namespace Gerenciador_de_Emprestimos
                 {
                     // Loga o erro internamente usando Serilog para depuração futura
                     Serilog.Log.Error("Erro ao localizar funcionário por código: " + ex.Message);
+                    Funcoes.MensagemErro("Não foi possível acessar o banco de dados. Verifique a conexão com o servidor.\n\nDetalhes: " + ex.Message);
                 }
             }
         }

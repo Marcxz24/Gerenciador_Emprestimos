@@ -1,4 +1,5 @@
-﻿using Emprestimos.Application.Interfaces;
+﻿using Emprestimos.Application.Exceptions;
+using Emprestimos.Application.Interfaces;
 using Emprestimos.Domain.Calculos;
 using Emprestimos.Domain.Models;
 
@@ -7,6 +8,8 @@ namespace Emprestimos.Application.Services
     // Serviço com regras de negócio relacionadas a parcelas.
     public class ParcelaService
     {
+        private const string ParcelaAlterada = "Esta parcela foi alterada em outra máquina. Busque a parcela novamente e confira os valores.";
+
         private readonly IParcelaDAO _parcelaDao;
         private readonly IEmprestimoDAO _emprestimoDao;
 
@@ -54,15 +57,19 @@ namespace Emprestimos.Application.Services
             // Se pagamento parcial
             if (novoTotal < valorParcela)
             {
-                _parcelaDao.UpdateValorPagoPartial(codigoParcela, novoTotal);
+                if (_parcelaDao.UpdateValorPagoPartial(codigoParcela, valorPagoAtual, novoTotal, valorParcela) == 0)
+                {
+                    mensagem = ParcelaAlterada;
+                    return false;
+                }
             }
             else
             {
                 // Quitação: marca parcela como paga
-                int linhas = _parcelaDao.MarkParcelaPaga(codigoParcela, novoTotal);
+                int linhas = _parcelaDao.MarkParcelaPaga(codigoParcela, valorPagoAtual, novoTotal, valorParcela);
                 if (linhas == 0)
                 {
-                    mensagem = "Esta parcela já foi quitada por outro processo.";
+                    mensagem = ParcelaAlterada;
                     return false;
                 }
 
@@ -89,7 +96,10 @@ namespace Emprestimos.Application.Services
             decimal novoValor = CalculadoraParcela.CalcularValorComJuros(parcela);
             DateTime novaDataUltimoCalculo = CalculadoraParcela.AvancarReferencia(parcela);
 
-            return _parcelaDao.UpdateParcelaValorJuros(parcela.Codigo, novoValor, novaDataUltimoCalculo) > 0;
+            if (_parcelaDao.UpdateParcelaValorJuros(parcela, novoValor, novaDataUltimoCalculo) == 0)
+                throw new ErroOperacaoException(ParcelaAlterada);
+
+            return true;
         }
 
         // Adiciona observações (apenas encaminha para o DAO)

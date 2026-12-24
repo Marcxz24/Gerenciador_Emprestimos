@@ -376,6 +376,7 @@ namespace Gerenciador_de_Emprestimos
                     catch (ErroOperacaoException ex)
                     {
                         Funcoes.MensagemWarning(ex.Message);
+                        return;
                     }
 
                     if (backupRealizado)
