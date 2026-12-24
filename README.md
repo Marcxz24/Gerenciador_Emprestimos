@@ -115,6 +115,24 @@ O banco possui **relacionamentos com chaves estrangeiras** garantindo integridad
 
 ---
 
+# 📁 Estrutura do Projeto
+
+```
+src/
+├── Emprestimos.Domain           Modelos, cálculos e validações
+├── Emprestimos.Application      Regras de negócio e interfaces
+├── Emprestimos.Infrastructure   Banco de dados e serviços externos
+└── Emprestimos.UI               Telas do sistema
+tests/
+└── Emprestimos.Tests            Testes automáticos
+```
+
+Dentro de cada projeto, os arquivos ficam separados por assunto: `Acesso`, `Clientes`, `Funcionarios`, `Emprestimos`, `Pagamentos`, `Cobranca` e `Lembretes`.
+
+No `Emprestimos.UI`, cada formulário tem sua própria pasta, como `Forms/Clientes/CadastroCliente`.
+
+---
+
 # 🚀 Como Executar o Projeto
 
 ## 1️⃣ Clonar o Repositório
