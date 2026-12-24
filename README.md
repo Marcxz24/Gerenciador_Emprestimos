@@ -115,6 +115,24 @@ O banco possui **relacionamentos com chaves estrangeiras** garantindo integridad
 
 ---
 
+# 📁 Estrutura do Projeto
+
+```
+src/
+├── Emprestimos.Domain           Modelos, cálculos e validações
+├── Emprestimos.Application      Regras de negócio e interfaces
+├── Emprestimos.Infrastructure   Banco de dados e serviços externos
+└── Emprestimos.UI               Telas do sistema
+tests/
+└── Emprestimos.Tests            Testes automáticos
+```
+
+Dentro de cada projeto, os arquivos ficam separados por assunto: `Acesso`, `Clientes`, `Funcionarios`, `Emprestimos`, `Pagamentos`, `Cobranca` e `Lembretes`.
+
+No `Emprestimos.UI`, cada formulário tem sua própria pasta, como `Forms/Clientes/CadastroCliente`.
+
+---
+
 # 🚀 Como Executar o Projeto
 
 ## 1️⃣ Clonar o Repositório
@@ -130,7 +148,7 @@ git clone https://github.com/Marcxz24/Gerenciador_Emprestimos.git
 Abra o arquivo da solução:
 
 ```
-Gerenciador_Emprestimos.sln
+Gerenciador de Emprestimos.sln
 ```
 
 ---
@@ -192,7 +210,7 @@ Após restaurar o banco, configure a conexão no projeto.
 Abra o arquivo:
 
 ```
-database/ConexaoBancoDeDados.cs
+src/Emprestimos.Infrastructure/Database/Conexao.cs
 ```
 
 Altere as credenciais de acesso ao MySQL.

@@ -1,0 +1,61 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="Current" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Compile Update="Forms\Clientes\CadastroCliente\frmCadastroCliente.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Update="Forms\Clientes\CadastroClientePJ\frmCadastroClientePJ.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Update="Forms\Funcionarios\CadastroFuncionario\frmCadastroFuncionario.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Update="Forms\Cobranca\CadastroMensagemCobranca\frmCadastroMensagemCobranca.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Update="Forms\Cobranca\CobrancaWhatsApp\frmCobrancaWhatsApp.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Update="Forms\Pagamentos\ConsultarParcelas\frmConsultarParcelas.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Update="Forms\Pagamentos\EstornarPagamento\frmEstornarPagamento.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Update="Forms\Acesso\LoginFuncionario\frmLoginFuncionario.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Update="Forms\Emprestimos\NovosEmprestimos\frmNovosEmprestimos.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Update="Forms\Emprestimos\ObservacoesEmprestimos\frmObservacoesEmprestimos.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Update="Forms\Pagamentos\PagamentoEmprestimo\frmPagamentoEmprestimo.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Update="Forms\Clientes\SelecionarCliente\frmSelecionarCliente.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Update="Forms\Funcionarios\SelecionarFuncionario\frmSelecionarFuncionario.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Update="Forms\Cobranca\SelecionarModeloMsg\frmSelecionarModeloMsg.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Update="Forms\Principal\SobreEmpresa\frmSobreEmpresa.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Update="Forms\Principal\TelaInicial\frmTelaInicial.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Update="Forms\Emprestimos\VisualizarEmprestimos\frmVisualizarEmprestimos.cs">
+      <SubType>Form</SubType>
+    </Compile>
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Update="Properties\Resources.resx">
+      <SubType>Designer</SubType>
+    </EmbeddedResource>
+  </ItemGroup>
+</Project>
