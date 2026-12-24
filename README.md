@@ -130,7 +130,7 @@ git clone https://github.com/Marcxz24/Gerenciador_Emprestimos.git
 Abra o arquivo da solução:
 
 ```
-Gerenciador_Emprestimos.sln
+Gerenciador de Emprestimos.sln
 ```
 
 ---
@@ -192,7 +192,7 @@ Após restaurar o banco, configure a conexão no projeto.
 Abra o arquivo:
 
 ```
-database/ConexaoBancoDeDados.cs
+src/Emprestimos.Infrastructure/Database/Conexao.cs
 ```
 
 Altere as credenciais de acesso ao MySQL.
