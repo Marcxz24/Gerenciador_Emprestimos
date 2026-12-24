@@ -412,37 +412,112 @@ namespace Gerenciador_de_Emprestimos.Forms
             Funcoes.PrimeiraLetraMaiuscula(txtBairro);
         }
 
+        private bool consultandoCnpj = false;
+
         private async void txtCnpj_Leave(object sender, EventArgs e)
         {
+            if (consultandoCnpj)
+                return;
+
+            string cnpj = new string(
+                txtCnpj.Text.Where(char.IsDigit).ToArray()
+            );
+
+            if (string.IsNullOrWhiteSpace(cnpj))
+                return;
+
+            if (cnpj.Length != 14)
+            {
+                Funcoes.MensagemWarning(
+                    "Informe um CNPJ válido com 14 dígitos."
+                );
+                return;
+            }
+
+            consultandoCnpj = true;
+
             try
             {
                 ICnpjService consultaCnpj = Servicos.Obter<ICnpjService>();
-                var empresa = await consultaCnpj.ConsultarCnpj(txtCnpj.Text.Replace(".", "").Replace("-", "").Replace("/", ""));
 
-                if (empresa != null)
-                {
-                    txtRazaoSocial.Text = empresa.razao_social;
-                    txtNomeFantasia.Text = empresa.nome_fantasia;
-                    cmbEstado.Text = empresa.uf;
-                    txtCep.Text = empresa.cep;
-                    txtCidade.Text = empresa.municipio;
-                    txtEndereco.Text = empresa.logradouro;
-                    txtBairro.Text = empresa.bairro;
-                    txtNumeroEmpresa.Text = empresa.numero;
-                    txtEmailEmpresa.Text = empresa.email;
-                    txtCelularEmpresa.Text = empresa.ddd_telefone_1;
+                var empresa = await consultaCnpj.ConsultarCnpj(cnpj);
 
-                    txtObservacoes.Focus();
-                }
-                else
+                // Verifica o retorno antes de acessar suas propriedades.
+                if (empresa == null)
                 {
-                    Funcoes.MensagemWarning("CNPJ não localizado na base de dados.");
+                    Serilog.Log.Warning(
+                        "A consulta do CNPJ {Cnpj} retornou um objeto nulo.",
+                        cnpj
+                    );
+
+                    Funcoes.MensagemWarning(
+                        "A consulta não retornou dados para este CNPJ."
+                    );
+
+                    return;
                 }
+
+                // Preenche os campos com os dados retornados pela API.
+                txtRazaoSocial.Text = empresa.razao_social ?? "";
+                txtNomeFantasia.Text = empresa.nome_fantasia ?? "";
+                cmbEstado.Text = empresa.uf ?? "";
+                txtCep.Text = empresa.cep ?? "";
+                txtCidade.Text = empresa.municipio ?? "";
+                txtEndereco.Text = empresa.logradouro ?? "";
+                txtBairro.Text = empresa.bairro ?? "";
+                txtNumeroEmpresa.Text = empresa.numero ?? "";
+                txtEmailEmpresa.Text = empresa.email ?? "";
+                txtCelularEmpresa.Text = empresa.ddd_telefone_1 ?? "";
+
+                Serilog.Log.Information(
+                    "Consulta concluída. CNPJ retornado: {Cnpj}; " +
+                    "Razão social preenchida: {RazaoSocialPreenchida}",
+                    empresa.cnpj,
+                    !string.IsNullOrWhiteSpace(empresa.razao_social)
+                );
+
+                txtObservacoes.Focus();
+            }
+            catch (HttpRequestException ex)
+            {
+                Serilog.Log.Error(
+                    ex,
+                    "Falha HTTP na consulta de CNPJ {Cnpj}.",
+                    cnpj
+                );
+
+                Funcoes.MensagemErro(
+                    "Não foi possível consultar o CNPJ. " +
+                    "Verifique a conexão e tente novamente."
+                );
+            }
+            catch (TaskCanceledException ex)
+            {
+                Serilog.Log.Error(
+                    ex,
+                    "Tempo limite na consulta de CNPJ {Cnpj}.",
+                    cnpj
+                );
+
+                Funcoes.MensagemErro(
+                    "A consulta demorou demais. Tente novamente."
+                );
             }
             catch (Exception ex)
             {
-                Funcoes.MensagemErro("Houve um erro ao realizar a consulta na API (https://brasilapi.com.br/)");
-                Serilog.Log.Error("Houve um erro ao realizar a consulta na API(https://brasilapi.com.br/ " + ex);
+                Serilog.Log.Error(
+                    ex,
+                    "Erro ao consultar CNPJ {Cnpj}.",
+                    cnpj
+                );
+
+                Funcoes.MensagemErro(
+                    "Ocorreu um erro ao consultar os dados do CNPJ."
+                );
+            }
+            finally
+            {
+                consultandoCnpj = false;
             }
         }
     }

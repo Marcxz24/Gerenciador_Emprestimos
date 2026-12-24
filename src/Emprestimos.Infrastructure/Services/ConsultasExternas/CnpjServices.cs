@@ -10,28 +10,105 @@ namespace Emprestimos.Infrastructure.Services
 
         public async Task<EmpresaDTO> ConsultarCnpj(string cnpj)
         {
-            string cnpjLimpo = new string(cnpj.Replace(".", "").Replace("/", "").Replace("-", "").Trim().Where(char.IsDigit).ToArray());
+            if (string.IsNullOrWhiteSpace(cnpj))
+                throw new ArgumentException(
+                    "Informe um CNPJ.",
+                    nameof(cnpj)
+                );
+
+            string cnpjLimpo = new string(
+                cnpj.Where(char.IsDigit).ToArray()
+            );
 
             if (cnpjLimpo.Length != 14)
-                throw new Exception("CNPJ Deve conter 14 dígitos.");
+                throw new ArgumentException(
+                    "O CNPJ deve conter 14 dígitos."
+                );
 
             try
             {
-                var response = await cliente.GetAsync($"https://brasilapi.com.br/api/cnpj/v1/{cnpjLimpo}");
+                string url =
+                    $"https://brasilapi.com.br/api/cnpj/v1/{cnpjLimpo}";
 
-                if (response.IsSuccessStatusCode)
+                using HttpResponseMessage response =
+                    await cliente.GetAsync(url);
+
+                string json =
+                    await response.Content.ReadAsStringAsync();
+
+                if (!response.IsSuccessStatusCode)
                 {
-                    var json = await response.Content.ReadAsStringAsync();
-                    return JsonSerializer.Deserialize<EmpresaDTO>(json);
+                    Serilog.Log.Warning(
+                        "BrasilAPI retornou HTTP {StatusCode} para o CNPJ {Cnpj}. Resposta: {Resposta}",
+                        (int)response.StatusCode,
+                        cnpjLimpo,
+                        json
+                    );
+
+                    throw new HttpRequestException(
+                        $"Falha na consulta do CNPJ. " +
+                        $"HTTP {(int)response.StatusCode} " +
+                        $"({response.StatusCode})."
+                    );
                 }
-                else
+
+                var options = new JsonSerializerOptions
                 {
-                    return null;
+                    PropertyNameCaseInsensitive = true,
+
+                    // Necessário somente se o DTO usar campos públicos
+                    // em vez de propriedades públicas.
+                    IncludeFields = true
+                };
+
+                EmpresaDTO? empresa =
+                    JsonSerializer.Deserialize<EmpresaDTO>(
+                        json,
+                        options
+                    );
+
+                if (empresa == null)
+                {
+                    throw new InvalidOperationException(
+                        "A BrasilAPI retornou um objeto nulo."
+                    );
                 }
+
+                if (string.IsNullOrWhiteSpace(empresa.cnpj))
+                {
+                    throw new InvalidOperationException(
+                        "O JSON foi recebido, mas o CNPJ não foi mapeado para o DTO."
+                    );
+                }
+
+                Serilog.Log.Information(
+                    "CNPJ {Cnpj} consultado com sucesso. Razão social preenchida: {RazaoSocialPreenchida}",
+                    cnpjLimpo,
+                    !string.IsNullOrWhiteSpace(empresa.razao_social)
+                );
+
+                return empresa;
             }
-            catch (Exception ex) 
+            catch (HttpRequestException)
             {
-                throw new Exception("Falha na comunicação com o serviço de busca: " + ex.Message);
+                throw;
+            }
+            catch (TaskCanceledException)
+            {
+                throw;
+            }
+            catch (JsonException ex)
+            {
+                Serilog.Log.Error(
+                    ex,
+                    "Erro ao converter o JSON da BrasilAPI para EmpresaDTO. CNPJ: {Cnpj}",
+                    cnpjLimpo
+                );
+
+                throw new InvalidOperationException(
+                    "A resposta da BrasilAPI não corresponde ao formato esperado.",
+                    ex
+                );
             }
         }
     }
