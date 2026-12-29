@@ -10,5 +10,16 @@ namespace Emprestimos.Application.Security
     {
         public static int CodigoFuncionarioLogado { get; set; }
         public static string NomeFuncionarioLogado { get; set; }
+
+        // Indica se há um funcionário logado
+        public static bool Ativa => CodigoFuncionarioLogado > 0;
+
+        // Limpa o funcionário e os privilégios, para que nada do usuário anterior continue liberado
+        public static void Encerrar()
+        {
+            CodigoFuncionarioLogado = 0;
+            NomeFuncionarioLogado = "";
+            ControleAcesso.LimparPrivilegios();
+        }
     }
 }

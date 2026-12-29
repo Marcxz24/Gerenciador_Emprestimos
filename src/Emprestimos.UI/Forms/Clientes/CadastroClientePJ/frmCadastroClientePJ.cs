@@ -2,14 +2,19 @@
 using Emprestimos.Application.Services;
 using Emprestimos.Domain.Validacoes;
 using Emprestimos.Domain.Models;
+using Gerenciador_de_Emprestimos.Navegacao;
 using Gerenciador_de_Emprestimos.Utils;
 using Microsoft.VisualBasic.Devices;
 using System.Threading.Tasks;
 
 namespace Gerenciador_de_Emprestimos.Forms
 {
-    public partial class frmCadastroClientePJ : Form
+    public partial class frmCadastroClientePJ : Form, ITelaComEdicao
     {
+        // Usado pelo navegador para confirmar a saída quando há dados não salvos
+        private bool _emEdicao;
+        bool ITelaComEdicao.EdicaoEmAndamento => _emEdicao;
+
         private bool _EditarCadastroClientePJ = false;
 
         public frmCadastroClientePJ()
@@ -24,22 +29,40 @@ namespace Gerenciador_de_Emprestimos.Forms
 
         private async void txtCep_Leave(object sender, EventArgs e)
         {
+            // A tela está sendo fechada: não faz a consulta
+            if (Navegador.EstaFechando(this))
+                return;
+
             string cep = txtCep.Text.Replace("-", "").Replace(".", "").Trim();
 
             if (cep.Length == 8)
             {
-                ICepService buscaCep = Servicos.Obter<ICepService>();
-
-                var endereco = await buscaCep.ConsultarCep(cep);
-
-                if (endereco != null)
+                try
                 {
-                    cmbEstado.Text = endereco.uf;
-                    txtCidade.Text = endereco.localidade;
-                    txtEndereco.Text = endereco.logradouro;
-                    txtBairro.Text = endereco.bairro;
+                    ICepService buscaCep = Servicos.Obter<ICepService>();
 
-                    txtNumeroEmpresa.Focus();
+                    var endereco = await buscaCep.ConsultarCep(cep);
+
+                    // O usuário saiu da tela enquanto a consulta era feita
+                    if (Navegador.EstaFechando(this))
+                        return;
+
+                    if (endereco != null)
+                    {
+                        cmbEstado.Text = endereco.uf;
+                        txtCidade.Text = endereco.localidade;
+                        txtEndereco.Text = endereco.logradouro;
+                        txtBairro.Text = endereco.bairro;
+
+                        txtNumeroEmpresa.Focus();
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Serilog.Log.Error(ex, "Erro ao consultar CEP no serviço de CEP.");
+
+                    if (!Navegador.EstaFechando(this))
+                        Funcoes.MensagemErro("Erro ao consultar CEP. Verifique o CEP e tente novamente.");
                 }
             }
         }
@@ -215,6 +238,8 @@ namespace Gerenciador_de_Emprestimos.Forms
 
         private void GerenciarBotoes(bool ManifestarCampos, bool OcultarBotoes, bool LimparCampos)
         {
+            _emEdicao = ManifestarCampos;
+
             // Campos referentes aos dados da empresa
             txtRazaoSocial.ReadOnly = !ManifestarCampos;
             txtNomeFantasia.ReadOnly = !ManifestarCampos;
@@ -416,6 +441,10 @@ namespace Gerenciador_de_Emprestimos.Forms
 
         private async void txtCnpj_Leave(object sender, EventArgs e)
         {
+            // A tela está sendo fechada: não faz a consulta
+            if (Navegador.EstaFechando(this))
+                return;
+
             if (consultandoCnpj)
                 return;
 
@@ -441,6 +470,10 @@ namespace Gerenciador_de_Emprestimos.Forms
                 ICnpjService consultaCnpj = Servicos.Obter<ICnpjService>();
 
                 var empresa = await consultaCnpj.ConsultarCnpj(cnpj);
+
+                // O usuário saiu da tela enquanto a consulta era feita
+                if (Navegador.EstaFechando(this))
+                    return;
 
                 // Verifica o retorno antes de acessar suas propriedades.
                 if (empresa == null)
@@ -486,7 +519,8 @@ namespace Gerenciador_de_Emprestimos.Forms
                     cnpj
                 );
 
-                Funcoes.MensagemErro(
+                if (!Navegador.EstaFechando(this))
+                    Funcoes.MensagemErro(
                     "Não foi possível consultar o CNPJ. " +
                     "Verifique a conexão e tente novamente."
                 );
@@ -499,7 +533,8 @@ namespace Gerenciador_de_Emprestimos.Forms
                     cnpj
                 );
 
-                Funcoes.MensagemErro(
+                if (!Navegador.EstaFechando(this))
+                    Funcoes.MensagemErro(
                     "A consulta demorou demais. Tente novamente."
                 );
             }
@@ -511,7 +546,8 @@ namespace Gerenciador_de_Emprestimos.Forms
                     cnpj
                 );
 
-                Funcoes.MensagemErro(
+                if (!Navegador.EstaFechando(this))
+                    Funcoes.MensagemErro(
                     "Ocorreu um erro ao consultar os dados do CNPJ."
                 );
             }

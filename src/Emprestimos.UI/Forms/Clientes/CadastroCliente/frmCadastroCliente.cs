@@ -2,6 +2,7 @@
 using Emprestimos.Application.Services;
 using Emprestimos.Domain.Validacoes;
 using Emprestimos.Domain.Models;
+using Gerenciador_de_Emprestimos.Navegacao;
 using Gerenciador_de_Emprestimos.Utils;
 using Microsoft.VisualBasic.Logging;
 using Serilog;
@@ -9,8 +10,12 @@ using System.Threading.Tasks;
 
 namespace Gerenciador_de_Emprestimos
 {
-    public partial class frmCadastroCliente : Form
+    public partial class frmCadastroCliente : Form, ITelaComEdicao
     {
+        // Usado pelo navegador para confirmar a saída quando há dados não salvos
+        private bool _emEdicao;
+        bool ITelaComEdicao.EdicaoEmAndamento => _emEdicao;
+
         ClienteService cliente = Servicos.Obter<ClienteService>();
 
         // Varável privada booleana utilizada para verificar se irá Ediatr o Cliente.
@@ -26,6 +31,8 @@ namespace Gerenciador_de_Emprestimos
         // Método responsável por controlar o estado visual e a interatividade dos componentes da tela.
         private void GerenciarBotoesCampos(bool OcultarBotoes, bool ManifestarBotoes, bool LimparCampos)
         {
+            _emEdicao = ManifestarBotoes;
+
             // Habilita ou desabilita a edição dos campos de seleção e texto.
             // Para campos de texto, usamos 'ReadOnly' para permitir a seleção/cópia sem alteração.
             comboBoxSituacaoCadastral.Enabled = ManifestarBotoes;
@@ -504,6 +511,10 @@ namespace Gerenciador_de_Emprestimos
 
         private async void MaskedTxtCepCliente_Leave(object sender, EventArgs e)
         {
+            // A tela está sendo fechada: não faz a consulta
+            if (Navegador.EstaFechando(this))
+                return;
+
             string cep = MaskedTxtCepCliente.Text.Replace("-", "").Replace(".", "").Trim();
 
             if (cep.Length == 8)
@@ -513,6 +524,10 @@ namespace Gerenciador_de_Emprestimos
                     ICepService buscaCep = Servicos.Obter<ICepService>();
 
                     var endereco = await buscaCep.ConsultarCep(cep);
+
+                    // O usuário saiu da tela enquanto a consulta era feita
+                    if (Navegador.EstaFechando(this))
+                        return;
 
                     if (endereco != null)
                     {
@@ -531,7 +546,8 @@ namespace Gerenciador_de_Emprestimos
                 catch (Exception ex)
                 {
                     Serilog.Log.Error(ex, "Erro ao consultar CEP no serviço de CEP.");
-                    Funcoes.MensagemErro("Erro ao consultar CEP. Verifique o CEP e tente novamente.");
+                    if (!Navegador.EstaFechando(this))
+                        Funcoes.MensagemErro("Erro ao consultar CEP. Verifique o CEP e tente novamente.");
                 }
             }
         }

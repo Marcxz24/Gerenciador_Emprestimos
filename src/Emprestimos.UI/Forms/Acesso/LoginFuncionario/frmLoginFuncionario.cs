@@ -17,6 +17,9 @@ namespace Gerenciador_de_Emprestimos
     {
         public bool LoginRealizado { get; private set; } = false;
 
+        // Disparado quando o usuário e a senha estão corretos e os privilégios já foram carregados
+        public event Action? LoginConcluido;
+
         LoginService login = Servicos.Obter<LoginService>();
 
         // Método Construtor da classe
@@ -147,15 +150,8 @@ namespace Gerenciador_de_Emprestimos
                         // Carrega as permissões e níveis de acesso vinculados ao funcionário logado
                         login.CarregarPrivilegios(codigoFuncionario);
 
-                        // Verifica se o formulário de login foi aberto a partir da Tela Inicial
-                        if (this.Owner is frmTelaIncial telaPrincipal)
-                        {
-                            // Atualiza as informações de usuário no rodapé/dashboard da tela principal
-                            telaPrincipal.AtualizarUsuarioLogado(Sessao.CodigoFuncionarioLogado, Sessao.NomeFuncionarioLogado);
-
-                            // Desbloqueia as funcionalidades e menus do sistema
-                            telaPrincipal.ConfigurarAcesso(true);
-                        }
+                        // Avisa o frmPrincipal, que prepara a tela de início e libera os menus
+                        LoginConcluido?.Invoke();
 
                         // Fecha o formulário de login e libera o acesso ao sistema
                         this.Close();
@@ -171,6 +167,7 @@ namespace Gerenciador_de_Emprestimos
                 catch (Exception ex)
                 {
                     // Captura falhas inesperadas (como perda de conexão com o banco) e registra o erro
+                    Sessao.Encerrar(); // Se algo falhou no meio do login, ninguém fica logado
                     Funcoes.MensagemErro("Ocorreu um erro inesperado durante o Login.\n\nDetalhes: " + ex.Message);
                     return;
                 }
