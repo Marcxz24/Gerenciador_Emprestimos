@@ -66,23 +66,51 @@ namespace Gerenciador_de_Emprestimos
             AbrirLogin();
         }
 
-        // --- MÉTODO: Mostra os menus do sistema somente para quem está logado ---
+        // --- MÉTODO: Mostra só os menus que o funcionário logado pode usar ---
         private void ConfigurarMenus(bool logado)
         {
-            ToolStripMenuItem[] menusDoSistema =
-            {
-                MenuStripCadastro, MenuStripFinanceiro, MenuStripRelatorios, ajudaToolStripMenuItem,
-                funçõesOperacionaisToolStripMenuItem, logoffToolStripMenuItem
-            };
+            // Cada item aparece somente com o privilégio da tela que ele abre
+            MostrarSePermitido<frmCadastroCliente>(MenuStripCadastroCliente);
+            MostrarSePermitido<frmCadastroClientePJ>(pessoaJurídicaCNPJToolStripMenuItem);
+            MostrarSePermitido<frmCadastroFuncionario>(funcionárioToolStripMenuItem);
+            MostrarSePermitido<frmCadastroMensagemCobranca>(mensagemWhatsAppToolStripMenuItem);
+            MostrarSePermitido<frmNovosEmprestimos>(MenuStripNovosEmprestimos);
+            MostrarSePermitido<frmPagamentoEmprestimo>(pagamentoDeParcelaToolStripMenuItem);
+            MostrarSePermitido<frmEstornarPagamento>(estornarPagamentoCTRLEToolStripMenuItem);
+            MostrarSePermitido<frmCobrancaWhatsApp>(cobrançaToolStripMenuItem);
+            MostrarSePermitido<frmVisualizarEmprestimos>(MenuStripRelatoriosVisuEmprestimos);
+            MostrarSePermitido<frmConsultarParcelas>(visualizarParcelasToolStripMenuItem);
 
-            foreach (ToolStripMenuItem menu in menusDoSistema)
+            // O backup não tem privilégio próprio: aparece para quem gerencia os funcionários
+            MostrarSePermitido<frmCadastroFuncionario>(backUpDoBancoDeDadosToolStripMenuItem);
+
+            // Um menu sem nenhum item liberado também some
+            OcultarSeVazio(MenuStripCadastro);
+            OcultarSeVazio(MenuStripFinanceiro);
+            OcultarSeVazio(funçõesOperacionaisToolStripMenuItem);
+            OcultarSeVazio(MenuStripRelatorios);
+
+            // Não dependem de privilégio, só do login
+            ajudaToolStripMenuItem.Available = logado;
+            logoffToolStripMenuItem.Available = logado;
+            loginToolStripMenuItem.Available = !logado; // Só aparece se NÃO estiver logado
+        }
+
+        // Sem ninguém logado não há privilégios carregados, então o item fica oculto
+        private static void MostrarSePermitido<T>(ToolStripMenuItem item) where T : Form
+        {
+            item.Available = ControleAcesso.PodeAcessar(typeof(T).Name);
+        }
+
+        // Começa pelos submenus. Visible e HasDropDownItems não servem aqui: ignoram itens de menus fechados ou ocultos
+        private static void OcultarSeVazio(ToolStripMenuItem menu)
+        {
+            foreach (ToolStripMenuItem submenu in menu.DropDownItems.OfType<ToolStripMenuItem>().Where(item => item.DropDownItems.Count > 0))
             {
-                menu.Enabled = logado;
-                menu.Visible = logado;
+                OcultarSeVazio(submenu);
             }
 
-            loginToolStripMenuItem.Enabled = !logado; // Só aparece se NÃO estiver logado
-            loginToolStripMenuItem.Visible = !logado;
+            menu.Available = menu.DropDownItems.Cast<ToolStripItem>().Any(item => item.Available);
         }
 
         private void loginToolStripMenuItem_Click(object sender, EventArgs e) => AbrirLogin();
