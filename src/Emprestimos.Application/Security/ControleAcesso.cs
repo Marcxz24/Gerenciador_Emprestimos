@@ -22,6 +22,9 @@ namespace Emprestimos.Application.Security
             _telasPermitidas.AddRange(controleAcessoDao.ObterFormulariosPermitidos(CodigoFuncionario));
         }
 
+        // Método para remover todos os privilégios carregados, usado ao encerrar a sessão
+        public static void LimparPrivilegios() => _telasPermitidas.Clear();
+
         // Método para verificar se o funcionário tem acesso a uma tela específica, comparando o nome da tela com a lista de telas permitidas
         public static bool PodeAcessar(string formName)
         {

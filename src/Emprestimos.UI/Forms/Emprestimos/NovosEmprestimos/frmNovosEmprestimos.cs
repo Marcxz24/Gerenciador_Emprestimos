@@ -1,13 +1,17 @@
 ﻿using Emprestimos.Application.Exceptions;
 using Emprestimos.Application.Services;
 using Emprestimos.Domain.Models;
+using Gerenciador_de_Emprestimos.Navegacao;
 using Gerenciador_de_Emprestimos.Utils;
 using System.Globalization;
 
 namespace Gerenciador_de_Emprestimos
 {
-    public partial class frmNovosEmprestimos : Form
+    public partial class frmNovosEmprestimos : Form, ITelaComEdicao
     {
+        // Usado pelo navegador para confirmar a saída quando há dados não salvos
+        bool ITelaComEdicao.EdicaoEmAndamento => _dto.Codigo == 0 && txtBoxValorEmprestado.Text.Trim() != "";
+
         // Camadas da Arquitetura v1.6.1
         private EmprestimoServices _service = Servicos.Obter<EmprestimoServices>();
         private EmprestimoDTO _dto = new EmprestimoDTO(); // DTO que manterá o estado da tela

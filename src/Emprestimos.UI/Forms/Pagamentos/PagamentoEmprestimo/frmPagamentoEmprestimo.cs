@@ -1,5 +1,6 @@
 ﻿using Emprestimos.Application.Services;
 using Emprestimos.Domain.Models;
+using Gerenciador_de_Emprestimos.Navegacao;
 using Gerenciador_de_Emprestimos.Utils;
 using System;
 using System.Collections.Generic;
@@ -13,8 +14,11 @@ using System.Windows.Forms;
 
 namespace Gerenciador_de_Emprestimos
 {
-    public partial class frmPagamentoEmprestimo : Form
+    public partial class frmPagamentoEmprestimo : Form, ITelaComEdicao
     {
+        // Usado pelo navegador para confirmar a saída quando há dados não salvos
+        bool ITelaComEdicao.EdicaoEmAndamento => !txtBoxTotalPagar.ReadOnly && txtBoxTotalPagar.Text.Trim() != "";
+
         // Variáveis globais para persistir os dados da parcela selecionada via Grid
         public int codigoEmprestimo = 0;
         private int numeroParcela = 0;

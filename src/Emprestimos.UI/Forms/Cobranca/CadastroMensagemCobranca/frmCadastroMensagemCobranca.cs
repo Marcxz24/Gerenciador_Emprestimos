@@ -1,10 +1,15 @@
 ﻿using Emprestimos.Application.Services;
+using Gerenciador_de_Emprestimos.Navegacao;
 using Gerenciador_de_Emprestimos.Utils;
 
 namespace Gerenciador_de_Emprestimos.Forms
 {
-    public partial class frmCadastroMensagemCobranca : Form
+    public partial class frmCadastroMensagemCobranca : Form, ITelaComEdicao
     {
+        // Usado pelo navegador para confirmar a saída quando há dados não salvos
+        private bool _emEdicao;
+        bool ITelaComEdicao.EdicaoEmAndamento => _emEdicao;
+
         private bool _EditarCadastro = false;
 
         public frmCadastroMensagemCobranca()
@@ -14,6 +19,8 @@ namespace Gerenciador_de_Emprestimos.Forms
 
         private void GerenciarCampos(bool OcultarBotoes, bool ManifestarBotoes, bool LimparCampos)
         {
+            _emEdicao = ManifestarBotoes;
+
             txtDescricaoModeloMsg.ReadOnly = !ManifestarBotoes;
             cmbBoxSituacaoModeloMsg.Enabled = ManifestarBotoes;
             txtMensagemEnviar.ReadOnly = !ManifestarBotoes;

@@ -31,7 +31,7 @@ namespace Gerenciador_de_Emprestimos
                 if (!BancoDisponivel())
                     return;
 
-                Application.Run(new frmTelaIncial());
+                Application.Run(new frmPrincipal());
             }
             catch (Exception ex)
             {
