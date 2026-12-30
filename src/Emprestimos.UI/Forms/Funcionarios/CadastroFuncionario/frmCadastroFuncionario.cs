@@ -69,6 +69,8 @@ namespace Gerenciador_de_Emprestimos
             chkBoxCobranca.Enabled = ManifestarBotoes;
             chkBoxCadastroCNPJ.Enabled = ManifestarBotoes;
             chkBoxEstornoPagamento.Enabled = ManifestarBotoes;
+            chkBoxCadastroCNPJ.Enabled = ManifestarBotoes;
+            chkBoxEstornoPagamento.Enabled = ManifestarBotoes;
 
             // --- 2. LIMPEZA DOS CAMPOS ---
             if (LimparCampos)
@@ -101,6 +103,8 @@ namespace Gerenciador_de_Emprestimos
                 chkBoxVizualizarEmprestimos.Checked = false;
                 chkBoxCadWhatsapp.Checked = false;
                 chkBoxCobranca.Checked = false;
+                chkBoxCadastroCNPJ.Checked = false;
+                chkBoxEstornoPagamento.Checked = false;
             }
 
             // --- 3. VISIBILIDADE DOS BOTÕES ---

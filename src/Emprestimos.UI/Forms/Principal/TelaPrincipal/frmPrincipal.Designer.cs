@@ -118,7 +118,7 @@
             toolStsStripSistemVersion.Name = "toolStsStripSistemVersion";
             toolStsStripSistemVersion.Padding = new Padding(0, 0, 10, 0);
             toolStsStripSistemVersion.Size = new Size(178, 20);
-            toolStsStripSistemVersion.Text = "Versão do Sistema: 2.2.0";
+            toolStsStripSistemVersion.Text = "Versão do Sistema: 2.2.1";
             toolStsStripSistemVersion.TextAlign = ContentAlignment.MiddleRight;
             toolStsStripSistemVersion.TextDirection = ToolStripTextDirection.Horizontal;
             // 

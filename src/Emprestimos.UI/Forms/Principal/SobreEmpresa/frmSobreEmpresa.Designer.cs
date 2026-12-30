@@ -65,9 +65,9 @@
             lblVersaoSistema.AutoSize = true;
             lblVersaoSistema.Location = new Point(340, 59);
             lblVersaoSistema.Name = "lblVersaoSistema";
-            lblVersaoSistema.Size = new Size(140, 28);
+            lblVersaoSistema.Size = new Size(138, 28);
             lblVersaoSistema.TabIndex = 3;
-            lblVersaoSistema.Text = "Versão: 2.2.0";
+            lblVersaoSistema.Text = "Versão: 2.2.1";
             // 
             // lblNomeDesenvolvedor
             // 
