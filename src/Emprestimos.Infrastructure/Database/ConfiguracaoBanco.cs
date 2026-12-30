@@ -20,7 +20,7 @@ namespace Emprestimos.Infrastructure.Database
         public string Usuario { get; set; } = "";
         public string Senha { get; set; } = "";
 
-        // Opcional: caminho do mysqldump.exe, usado no backup
+        // Opcional: caminho do mysqldump.exe, usado no backup. Vazio: o sistema procura o MySQL instalado
         public string? CaminhoMysqldump { get; set; }
 
         public static ConfiguracaoBanco Carregar()
