@@ -20,6 +20,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\Emprestimos.Application\Emprestimos.Application.csproj" />
     <ProjectReference Include="..\..\src\Emprestimos.Domain\Emprestimos.Domain.csproj" />
+    <ProjectReference Include="..\..\src\Emprestimos.Infrastructure\Emprestimos.Infrastructure.csproj" />
   </ItemGroup>
 
 </Project>

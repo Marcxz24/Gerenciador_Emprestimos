@@ -365,27 +365,39 @@ namespace Emprestimos.Infrastructure.Repositories
         {
             DataTable dt = new DataTable();
 
+            // A subconsulta acha a primeira parcela em aberto de cada empréstimo.
+            // Assim a consulta funciona com o ONLY_FULL_GROUP_BY, que é padrão no MySQL.
             string sql = @"SELECT 
                                 e.codigo AS codigo_emprestimo, 
                                 c.codigo AS codigo_cliente, 
                                 c.nome_cliente,
                                 e.valor_emprestado_total AS valor_total,
                                 p.valor_pago,
-                                MIN(p.numero_parcela) AS numero_parcela,
+                                p.numero_parcela,
                                 e.percentual_juros, 
-                                MIN(p.data_vencimento) AS data_pagar,
-                                MAX(p.data_ultimo_calculo_juros) AS data_ultimo_calculo_juros,
+                                aberta.data_pagar,
+                                aberta.data_ultimo_calculo_juros,
                                 e.observacoes,
                                 p.observacoes AS obs_parcela,
                                 e.status_emprestimo 
                             FROM emprestimosbd.emprestimos e
                             INNER JOIN emprestimosbd.cliente c
                                 ON e.codigo_cliente = c.codigo
+                            INNER JOIN (
+                                SELECT codigo_emprestimo,
+                                       MIN(numero_parcela) AS numero_parcela,
+                                       MIN(data_vencimento) AS data_pagar,
+                                       MAX(data_ultimo_calculo_juros) AS data_ultimo_calculo_juros
+                                FROM emprestimosbd.conta_receber
+                                WHERE status_parcela IN ('ABERTA', 'ATRASADA')
+                                GROUP BY codigo_emprestimo
+                            ) aberta
+                                ON aberta.codigo_emprestimo = e.codigo
                             INNER JOIN emprestimosbd.conta_receber p
-                                ON e.codigo = p.codigo_emprestimo
+                                ON p.codigo_emprestimo = aberta.codigo_emprestimo
+                               AND p.numero_parcela = aberta.numero_parcela
                             WHERE e.status_emprestimo = 'ATIVO'
-                              AND p.status_parcela IN ('ABERTA', 'ATRASADA') -- Filtro crucial para o MIN funcionar
-                            GROUP BY e.codigo";
+                            ORDER BY e.codigo";
 
             using (var conexao = ConexaoBancoDeDados.Conectar())
             using (var comando = new MySqlCommand(sql, conexao))

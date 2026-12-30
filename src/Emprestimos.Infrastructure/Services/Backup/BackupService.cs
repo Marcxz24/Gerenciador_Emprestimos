@@ -12,16 +12,38 @@ namespace Emprestimos.Infrastructure.Services
 {
     public class BackUpService : IBackupService
     {
-        private const string CaminhoPadrao = @"C:\Program Files\MySQL\MySQL Server 5.7\bin\mysqldump.exe";
+        // Usa o caminho do conexao.json. Se estiver vazio ou não existir, procura a versão mais nova do MySQL instalada.
+        public static string? LocalizarMysqldump(string? caminhoConfigurado, string pastaMySql)
+        {
+            if (!string.IsNullOrWhiteSpace(caminhoConfigurado) && File.Exists(caminhoConfigurado))
+                return caminhoConfigurado;
+
+            if (!Directory.Exists(pastaMySql))
+                return null;
+
+            const string prefixo = "MySQL Server ";
+
+            return Directory.GetDirectories(pastaMySql, prefixo + "*")
+                .Select(pasta => new
+                {
+                    Caminho = Path.Combine(pasta, "bin", "mysqldump.exe"),
+                    Versao = Version.TryParse(Path.GetFileName(pasta).Substring(prefixo.Length), out Version? versao) ? versao : new Version(0, 0)
+                })
+                .Where(item => File.Exists(item.Caminho))
+                .OrderByDescending(item => item.Versao)
+                .Select(item => item.Caminho)
+                .FirstOrDefault();
+        }
 
         public bool RealizarBackup(string caminhoDestino)
         {
             try
             {
                 ConfiguracaoBanco configuracao = ConexaoBancoDeDados.Configuracao;
-                string caminhoDump = string.IsNullOrWhiteSpace(configuracao.CaminhoMysqldump) ? CaminhoPadrao : configuracao.CaminhoMysqldump;
+                string pastaMySql = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "MySQL");
+                string? caminhoDump = LocalizarMysqldump(configuracao.CaminhoMysqldump, pastaMySql);
 
-                if (!File.Exists(caminhoDump))
+                if (caminhoDump == null)
                     throw new ErroOperacaoException("O programa de backup do MySQL não foi encontrado nesta máquina.\n\nFaça o backup no PC servidor, onde o MySQL está instalado.");
 
                 ProcessStartInfo psi = new ProcessStartInfo
@@ -36,6 +58,7 @@ namespace Emprestimos.Infrastructure.Services
                 psi.ArgumentList.Add($"--port={configuracao.Porta}");
                 psi.ArgumentList.Add($"--user={configuracao.Usuario}");
                 psi.ArgumentList.Add("--no-tablespaces"); // dispensa permissão de administrador
+                psi.ArgumentList.Add("--set-gtid-purged=OFF"); // permite restaurar sem permissão de administrador
                 psi.ArgumentList.Add($"--result-file={caminhoDestino}");
                 psi.ArgumentList.Add(ConfiguracaoBanco.NomeBanco);
 
